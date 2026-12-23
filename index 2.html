@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rekapan Laporan Keuangan - FKPO Sleman</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        maroon: {
+                            50: '#fdf2f2',
+                            100: '#fbe5e5',
+                            200: '#f5cece',
+                            300: '#eba8a8',
+                            400: '#dc7373',
+                            500: '#c74545',
+                            600: '#a52a2a',
+                            700: '#800000',
+                            800: '#6b0000',
+                            900: '#5c0000',
+                            950: '#3d0000',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Pengaturan khusus untuk mode cetak (PDF) */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                font-size: 12px;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-shadow-none {
+                box-shadow: none !important;
+                border: 1px solid #d1d5db !important;
+            }
+            .bg-maroon-header {
+                background: #800000 !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+            }
+            th, td {
+                border: 1px solid #d1d5db !important;
+                padding: 6px 8px !important;
+            }
+        }
+        .print-only {
+            display: none;
+        }
+        /* Animasi halus untuk modal dan notifikasi */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header Utama -->
+    <header class="bg-gradient-to-r from-maroon-900 via-maroon-700 to-maroon-600 text-white shadow-lg bg-maroon-header">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 bg-white/15 backdrop-blur-sm border border-white/25 rounded-2xl flex items-center justify-center shrink-0 shadow-inner">
+                        <i class="fa-solid fa-landmark text-2xl text-white"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-widest text-maroon-100 mb-0.5">FKPO Sleman</p>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight leading-tight">
+                            Forum Komunikasi Pengurus OSIS Sleman
+                        </h1>
+                        <p class="text-sm text-maroon-100 mt-0.5">
+                            Rekapan Laporan Pemasukan &amp; Pengeluaran Keuangan
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- Tombol Aksi Header -->
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <button onclick="exportToCSV()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-white/15 hover:bg-white/25 border border-white/30 text-white text-sm font-medium rounded-xl transition cursor-pointer">
+                        <i class="fa-solid fa-file-csv"></i>
+                        <span>Ekspor CSV</span>
+                    </button>
+                    <button onclick="printReport()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-maroon-800 hover:bg-maroon-50 text-sm font-semibold rounded-xl shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-print"></i>
+                        <span>Cetak / PDF</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-grow space-y-6">
+
+        <!-- Info Tanggal Cetak (Hanya muncul saat dicetak) -->
+        <div class="print-only text-right text-xs text-slate-600 mb-2">
+            Dicetak pada: <span id="print-date"></span>
+        </div>
+
+        <!-- 1. Ringkasan Saldo (Dashboard Cards) -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+            <!-- Kartu Total Pemasukan -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 print-shadow-none flex items-center justify-between hover:shadow-md transition">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pemasukan</p>
+                    <p id="total-pemasukan" class="text-2xl sm:text-3xl font-bold text-emerald-700 mt-1">Rp 0</p>
+                    <p class="text-xs text-emerald-600 mt-1.5 flex items-center gap-1">
+                        <i class="fa-solid fa-circle-arrow-down"></i>
+                        <span id="count-pemasukan">0 transaksi</span>
+                    </p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-arrow-trend-up text-xl"></i>
+                </div>
+            </div>
+
+            <!-- Kartu Total Pengeluaran -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 print-shadow-none flex items-center justify-between hover:shadow-md transition">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pengeluaran</p>
+                    <p id="total-pengeluaran" class="text-2xl sm:text-3xl font-bold text-rose-600 mt-1">Rp 0</p>
+                    <p class="text-xs text-rose-500 mt-1.5 flex items-center gap-1">
+                        <i class="fa-solid fa-circle-arrow-up"></i>
+                        <span id="count-pengeluaran">0 transaksi</span>
+                    </p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-arrow-trend-down text-xl"></i>
+                </div>
+            </div>
+
+            <!-- Kartu Saldo Akhir -->
+            <div class="bg-gradient-to-br from-maroon-800 to-maroon-700 text-white rounded-2xl p-5 shadow-md print-shadow-none flex items-center justify-between bg-maroon-header">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-maroon-100">Saldo Akhir</p>
+                    <p id="saldo-akhir" class="text-2xl sm:text-3xl font-bold mt-1">Rp 0</p>
+                    <p class="text-xs text-maroon-100 mt-1.5 flex items-center gap-1">
+                        <i class="fa-solid fa-wallet"></i>
+                        <span id="status-saldo">Kas Organisasi</span>
+                    </p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-scale-balanced text-xl text-white"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Area Utama: Form + Tabel -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- 2. Form Tambah / Edit Transaksi -->
+            <section class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden no-print">
+                <div class="px-5 py-4 bg-maroon-50 border-b border-maroon-100 flex items-center justify-between">
+                    <h2 id="form-title" class="text-base font-bold text-maroon-800 flex items-center gap-2">
+                        <i class="fa-solid fa-plus-circle"></i>
+                        <span>Tambah Transaksi Baru</span>
+                    </h2>
+                    <button type="button" id="btn-cancel-edit" onclick="resetForm()" class="hidden text-xs font-semibold text-maroon-700 hover:underline">
+                        Batal Edit
+                    </button>
+                </div>
+                
+                <form id="transaction-form" class="p-5 space-y-4">
+                    <input type="hidden" id="edit-id" value="">
+
+                    <!-- Pilihan Jenis -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Jenis Transaksi</label>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="jenis" value="pemasukan" class="peer sr-only" checked>
+                                <div class="flex items-center justify-center gap-2 p-2.5 rounded-xl border-2 border-slate-200 text-slate-600 font-semibold text-sm peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-700 transition">
+                                    <i class="fa-solid fa-arrow-down-left"></i>
+                                    <span>Pemasukan</span>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="jenis" value="pengeluaran" class="peer sr-only">
+                                <div class="flex items-center justify-center gap-2 p-2.5 rounded-xl border-2 border-slate-200 text-slate-600 font-semibold text-sm peer-checked:border-rose-600 peer-checked:bg-rose-50 peer-checked:text-rose-700 transition">
+                                    <i class="fa-solid fa-arrow-up-right"></i>
+                                    <span>Pengeluaran</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Tanggal -->
+                    <div>
+                        <label for="tanggal" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Tanggal Transaksi
+                        </label>
+                        <div class="relative">
+                            <input type="date" id="tanggal" required
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-maroon-700/30 focus:border-maroon-700 transition">
+                        </div>
+                    </div>
+
+                    <!-- Nominal -->
+                    <div>
+                        <label for="nominal" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Jumlah Nominal (Rp)
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sm font-semibold text-slate-500">Rp</span>
+                            <input type="number" id="nominal" min="1" step="1" placeholder="Contoh: 150000" required
+                                class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-maroon-700/30 focus:border-maroon-700 transition">
+                        </div>
+                    </div>
+
+                    <!-- Catatan Tambahan -->
+                    <div>
+                        <label for="catatan" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            Catatan Tambahan / Keterangan
+                        </label>
+                        <textarea id="catatan" rows="3" required placeholder="Contoh: Iuran kas pengurus bulan Desember / Pembelian konsumsi rapat..."
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-maroon-700/30 focus:border-maroon-700 transition resize-none"></textarea>
+                    </div>
+
+                    <!-- Tombol Simpan -->
+                    <button type="submit" id="btn-submit"
+                        class="w-full py-3 px-4 bg-maroon-700 hover:bg-maroon-800 active:scale-[0.99] text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Simpan Transaksi</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- 3. Tabel Rekapan Laporan Keuangan -->
+            <section class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200/80 print-shadow-none overflow-hidden">
+                <!-- Header Tabel & Filter -->
+                <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-table-list text-maroon-700"></i>
+                            <span>Riwayat Transaksi Keuangan</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Diurutkan otomatis berdasarkan tanggal terbaru</p>
+                    </div>
+
+                    <!-- Filter & Pencarian -->
+                    <div class="flex flex-col sm:flex-row gap-2 no-print">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="search-input" placeholder="Cari catatan..."
+                                class="w-full sm:w-44 pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-maroon-700/30 focus:border-maroon-700">
+                        </div>
+                        <select id="filter-jenis"
+                            class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-maroon-700/30 focus:border-maroon-700 cursor-pointer">
+                            <option value="semua">Semua Jenis</option>
+                            <option value="pemasukan">Pemasukan</option>
+                            <option value="pengeluaran">Pengeluaran</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tabel Responsif -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3.5 px-4 font-semibold whitespace-nowrap">Tanggal</th>
+                                <th class="py-3.5 px-4 font-semibold whitespace-nowrap">Jenis</th>
+                                <th class="py-3.5 px-4 font-semibold">Catatan Tambahan</th>
+                                <th class="py-3.5 px-4 font-semibold text-right whitespace-nowrap">Nominal</th>
+                                <th class="py-3.5 px-4 font-semibold text-center whitespace-nowrap no-print">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transaction-tbody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Data transaksi akan dirender di sini oleh JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- State Kosong -->
+                <div id="empty-state" class="hidden py-12 px-4 text-center">
+                    <div class="w-16 h-16 mx-auto bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mb-3">
+                        <i class="fa-solid fa-folder-open text-2xl"></i>
+                    </div>
+                    <h3 class="text-sm font-semibold text-slate-700">Belum ada data transaksi</h3>
+                    <p class="text-xs text-slate-500 mt-1">Silakan tambahkan transaksi baru melalui formulir di samping atau ubah filter pencarian.</p>
+                </div>
+
+                <!-- Footer Tabel -->
+                <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <span id="table-info">Menampilkan 0 data</span>
+                    <button onclick="resetToSampleData()" class="no-print text-maroon-700 hover:underline font-medium cursor-pointer">
+                        <i class="fa-solid fa-rotate-left mr-1"></i>Reset ke Data Contoh
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <!-- Area Tanda Tangan (Hanya tampil saat dicetak) -->
+        <div class="print-only mt-10 pt-6">
+            <div class="flex justify-between text-sm px-6">
+                <div class="text-center">
+                    <p class="mb-16">Mengetahui,<br><strong>Ketua Umum FKPO Sleman</strong></p>
+                    <p class="border-t border-slate-800 pt-1 px-4 font-medium">( _______________________ )</p>
+                </div>
+                <div class="text-center">
+                    <p class="mb-16">Sleman, <span id="print-date-sign"></span><br><strong>Bendahara FKPO Sleman</strong></p>
+                    <p class="border-t border-slate-800 pt-1 px-4 font-medium">( _______________________ )</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-auto no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>&copy; 2026 <strong class="text-maroon-800">Forum Komunikasi Pengurus OSIS Sleman</strong>. Seluruh hak cipta dilindungi.</p>
+            <p>Data tersimpan secara lokal di browser perangkat Anda.</p>
+        </div>
+    </footer>
+
+    <!-- Modal Konfirmasi Hapus (Pengganti confirm() bawaan browser) -->
+    <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl animate-fade-in">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+                <i class="fa-solid fa-trash-can text-xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-center text-slate-800">Hapus Transaksi?</h3>
+            <p class="text-sm text-center text-slate-500 mt-1.5">
+                Data transaksi yang dihapus tidak dapat dikembalikan lagi.
+            </p>
+            <div class="grid grid-cols-2 gap-3 mt-6">
+                <button onclick="closeDeleteModal()" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl transition cursor-pointer">
+                    Batal
+                </button>
+                <button onclick="confirmDelete()" class="py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm rounded-xl transition cursor-pointer">
+                    Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifikasi -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden no-print">
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white animate-fade-in" id="toast-inner">
+            <i id="toast-icon" class="fa-solid fa-circle-check"></i>
+            <span id="toast-message">Pesan notifikasi</span>
+        </div>
+    </div>
+
+    <script>
+        // Kunci penyimpanan di localStorage
+        const STORAGE_KEY = 'fkpo_sleman_keuangan_v1';
+
+        // Data contoh awal yang realistis untuk kegiatan OSIS Sleman
+        const SAMPLE_DATA = [
+            {
+                id: 'tx-1',
+                tanggal: '2026-12-20',
+                jenis: 'pemasukan',
+                nominal: 1500000,
+                catatan: 'Dana Bantuan Kegiatan LDK (Latihan Dasar Kepemimpinan) dari Disdik Sleman'
+            },
+            {
+                id: 'tx-2',
+                tanggal: '2026-12-18',
+                jenis: 'pengeluaran',
+                nominal: 325000,
+                catatan: 'Konsumsi rapat pleno persiapan pelantikan pengurus baru'
+            },
+            {
+                id: 'tx-3',
+                tanggal: '2026-12-15',
+                jenis: 'pemasukan',
+                nominal: 650000,
+                catatan: 'Iuran kas pengurus FKPO Sleman periode Desember 2026'
+            },
+            {
+                id: 'tx-4',
+                tanggal: '2026-12-12',
+                jenis: 'pengeluaran',
+                nominal: 185000,
+                catatan: 'Cetak spanduk & banner kegiatan Forum OSIS Sleman'
+            },
+            {
+                id: 'tx-5',
+                tanggal: '2026-12-05',
+                jenis: 'pengeluaran',
+                nominal: 95000,
+                catatan: 'Pembelian ATK (amplop surat, map, dan tinta printer sekretariat)'
+            }
+        ];
+
+        // State aplikasi
+        let transactions = [];
+        let deleteTargetId = null;
+
+        // Format angka menjadi Rupiah (Rp 0)
+        function formatRupiah(angka) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(angka);
+        }
+
+        // Format tanggal YYYY-MM-DD ke format Indonesia (mis: 20 Des 2026)
+        function formatTanggal(dateStr) {
+            if (!dateStr) return '-';
+            const date = new Date(dateStr + 'T00:00:00');
+            return date.toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric'
+            });
+        }
+
+        // Tampilkan notifikasi toast
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const inner = document.getElementById('toast-inner');
+            const icon = document.getElementById('toast-icon');
+            const msg = document.getElementById('toast-message');
+
+            msg.textContent = message;
+            if (type === 'success') {
+                inner.className = 'flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-emerald-700 animate-fade-in';
+                icon.className = 'fa-solid fa-circle-check';
+            } else if (type === 'danger') {
+                inner.className = 'flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-rose-600 animate-fade-in';
+                icon.className = 'fa-solid fa-trash-can';
+            } else {
+                inner.className = 'flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-maroon-700 animate-fade-in';
+                icon.className = 'fa-solid fa-circle-info';
+            }
+
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Muat data dari localStorage
+        function loadData() {
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    transactions = JSON.parse(stored);
+                } else {
+                    transactions = [...SAMPLE_DATA];
+                    saveData();
+                }
+            } catch (e) {
+                console.error('Gagal memuat data:', e);
+                transactions = [...SAMPLE_DATA];
+            }
+        }
+
+        // Simpan data ke localStorage
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+            } catch (e) {
+                console.error('Gagal menyimpan data:', e);
+                showToast('Penyimpanan browser penuh atau tidak tersedia.', 'danger');
+            }
+        }
+
+        // Render ulang Ringkasan Saldo & Tabel
+        function render() {
+            const filterJenis = document.getElementById('filter-jenis').value;
+            const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+
+            // Urutkan transaksi berdasarkan tanggal terbaru
+            const sorted = [...transactions].sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+
+            // Hitung total keseluruhan (tidak terpengaruh filter agar saldo tetap akurat)
+            let totalMasuk = 0;
+            let totalKeluar = 0;
+            let countMasuk = 0;
+            let countKeluar = 0;
+
+            sorted.forEach(tx => {
+                const nom = Number(tx.nominal) || 0;
+                if (tx.jenis === 'pemasukan') {
+                    totalMasuk += nom;
+                    countMasuk++;
+                } else {
+                    totalKeluar += nom;
+                    countKeluar++;
+                }
+            });
+
+            const saldoAkhir = totalMasuk - totalKeluar;
+
+            document.getElementById('total-pemasukan').textContent = formatRupiah(totalMasuk);
+            document.getElementById('count-pemasukan').textContent = `${countMasuk} transaksi`;
+            document.getElementById('total-pengeluaran').textContent = formatRupiah(totalKeluar);
+            document.getElementById('count-pengeluaran').textContent = `${countKeluar} transaksi`;
+            document.getElementById('saldo-akhir').textContent = formatRupiah(saldoAkhir);
+            document.getElementById('status-saldo').textContent = saldoAkhir >= 0 ? 'Status Kas: Surplus / Aman' : 'Status Kas: Defisit';
+
+            // Filter data untuk tabel
+            const filtered = sorted.filter(tx => {
+                const matchJenis = filterJenis === 'semua' || tx.jenis === filterJenis;
+                const matchSearch = tx.catatan.toLowerCase().includes(searchQuery) || formatTanggal(tx.tanggal).toLowerCase().includes(searchQuery);
+                return matchJenis && matchSearch;
+            });
+
+            const tbody = document.getElementById('transaction-tbody');
+            const emptyState = document.getElementById('empty-state');
+            const tableInfo = document.getElementById('table-info');
+
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                filtered.forEach(tx => {
+                    const isMasuk = tx.jenis === 'pemasukan';
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50/80 transition';
+
+                    tr.innerHTML = `
+                        <td class="py-3.5 px-4 whitespace-nowrap text-slate-600 font-medium">
+                            ${formatTanggal(tx.tanggal)}
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                                isMasuk 
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
+                                : 'bg-rose-50 text-rose-700 border border-rose-200'
+                            }">
+                                <i class="fa-solid ${isMasuk ? 'fa-arrow-down-left' : 'fa-arrow-up-right'} text-[10px]"></i>
+                                ${isMasuk ? 'Pemasukan' : 'Pengeluaran'}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-700 max-w-xs break-words">
+                            ${escapeHTML(tx.catatan)}
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap text-right font-bold ${isMasuk ? 'text-emerald-700' : 'text-rose-600'}">
+                            ${isMasuk ? '+' : '-'} ${formatRupiah(tx.nominal)}
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap text-center no-print">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button onclick="editTransaction('${tx.id}')" title="Edit Transaksi"
+                                    class="p-2 text-maroon-700 hover:bg-maroon-50 rounded-lg transition cursor-pointer">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button onclick="openDeleteModal('${tx.id}')" title="Hapus Transaksi"
+                                    class="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            tableInfo.textContent = `Menampilkan ${filtered.length} dari ${transactions.length} data transaksi`;
+        }
+
+        // Hindari XSS pada catatan tambahan
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Handle submit form (Tambah / Edit)
+        document.getElementById('transaction-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const editId = document.getElementById('edit-id').value;
+            const jenis = document.querySelector('input[name="jenis"]:checked').value;
+            const tanggal = document.getElementById('tanggal').value;
+            const nominal = parseInt(document.getElementById('nominal').value, 10);
+            const catatan = document.getElementById('catatan').value.trim();
+
+            if (!tanggal || isNaN(nominal) || nominal <= 0 || !catatan) {
+                showToast('Mohon lengkapi semua kolom dengan benar.', 'info');
+                return;
+            }
+
+            if (editId) {
+                // Mode Edit
+                const idx = transactions.findIndex(t => t.id === editId);
+                if (idx !== -1) {
+                    transactions[idx] = { id: editId, tanggal, jenis, nominal, catatan };
+                    showToast('Transaksi berhasil diperbarui!');
+                }
+            } else {
+                // Mode Tambah Baru
+                const newTx = {
+                    id: 'tx-' + Date.now(),
+                    tanggal,
+                    jenis,
+                    nominal,
+                    catatan
+                };
+                transactions.push(newTx);
+                showToast('Transaksi baru berhasil disimpan!');
+            }
+
+            saveData();
+            resetForm();
+            render();
+        });
+
+        // Masuk ke mode edit
+        function editTransaction(id) {
+            const tx = transactions.find(t => t.id === id);
+            if (!tx) return;
+
+            document.getElementById('edit-id').value = tx.id;
+            document.querySelector(`input[name="jenis"][value="${tx.jenis}"]`).checked = true;
+            document.getElementById('tanggal').value = tx.tanggal;
+            document.getElementById('nominal').value = tx.nominal;
+            document.getElementById('catatan').value = tx.catatan;
+
+            document.getElementById('form-title').innerHTML = '<i class="fa-solid fa-pen-to-square"></i><span>Edit Transaksi</span>';
+            document.getElementById('btn-submit').innerHTML = '<i class="fa-solid fa-check"></i><span>Perbarui Transaksi</span>';
+            document.getElementById('btn-cancel-edit').classList.remove('hidden');
+
+            // Scroll ke form pada perangkat mobile
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Reset form ke kondisi awal
+        function resetForm() {
+            document.getElementById('transaction-form').reset();
+            document.getElementById('edit-id').value = '';
+            document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+            document.getElementById('form-title').innerHTML = '<i class="fa-solid fa-plus-circle"></i><span>Tambah Transaksi Baru</span>';
+            document.getElementById('btn-submit').innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span>Simpan Transaksi</span>';
+            document.getElementById('btn-cancel-edit').classList.add('hidden');
+        }
+
+        // Buka modal konfirmasi hapus
+        function openDeleteModal(id) {
+            deleteTargetId = id;
+            document.getElementById('delete-modal').classList.remove('hidden');
+        }
+
+        // Tutup modal hapus
+        function closeDeleteModal() {
+            deleteTargetId = null;
+            document.getElementById('delete-modal').classList.add('hidden');
+        }
+
+        // Konfirmasi hapus data
+        function confirmDelete() {
+            if (deleteTargetId) {
+                transactions = transactions.filter(t => t.id !== deleteTargetId);
+                saveData();
+                render();
+                showToast('Transaksi telah dihapus.', 'danger');
+            }
+            closeDeleteModal();
+        }
+
+        // Reset ke data contoh awal
+        function resetToSampleData() {
+            transactions = [...SAMPLE_DATA];
+            saveData();
+            render();
+            showToast('Data contoh berhasil dimuat ulang.', 'info');
+        }
+
+        // Cetak / Unduh PDF
+        function printReport() {
+            const now = new Date().toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+            document.getElementById('print-date').textContent = now;
+            document.getElementById('print-date-sign').textContent = now;
+            window.print();
+        }
+
+        // Ekspor ke CSV (bisa dibuka di Microsoft Excel)
+        function exportToCSV() {
+            if (transactions.length === 0) {
+                showToast('Tidak ada data untuk diekspor.', 'info');
+                return;
+            }
+
+            const headers = ['Tanggal', 'Jenis', 'Catatan Tambahan', 'Nominal (Rp)'];
+            const sorted = [...transactions].sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+
+            const rows = sorted.map(tx => [
+                tx.tanggal,
+                tx.jenis === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran',
+                `"${String(tx.catatan).replace(/"/g, '""')}"`,
+                tx.nominal
+            ]);
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            const dateStr = new Date().toISOString().split('T')[0];
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Laporan_Keuangan_FKPO_Sleman_${dateStr}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('File CSV berhasil diunduh!');
+        }
+
+        // Event listener untuk filter & pencarian
+        document.getElementById('filter-jenis').addEventListener('change', render);
+        document.getElementById('search-input').addEventListener('input', render);
+
+        // Inisialisasi saat halaman selesai dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+            loadData();
+            render();
+        });
+    </script>
+</body>
+</html>
